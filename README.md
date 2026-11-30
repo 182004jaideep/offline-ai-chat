@@ -51,15 +51,21 @@ No prior Rust/Node/AI experience assumed — follow these in order.
 
 **Step 1 — Check how much RAM your machine has.** Right-click the taskbar → Task Manager → Performance tab → Memory. Note the total (e.g. "8.0 GB"). You'll need this in Step 4.
 
-**Step 2 — Clone this repo and run the build helper:**
+**Step 2 — Clone this repo and run the build helper.** First, clone it:
 ```bash
 git clone https://github.com/182004jaideep/offline-ai-chat.git
-cd offline-ai-chat
-build.bat
 ```
+Then **open the new `offline-ai-chat` folder in File Explorer and double-click `build.bat`.** This is the recommended way to run it — it works no matter which terminal shell your PC defaults to, which typing it in a terminal does not (see below).
+
 `build.bat` checks whether Rust and Node.js are installed, installs whichever is missing via `winget` (built into Windows 10/11), refreshes its own view of PATH so it can see what it just installed, and builds — all in that one run. (On the rare machine where that refresh doesn't take, it'll fall back to telling you to close the terminal, open a new one, and run `build.bat` again — but this should be the exception, not the normal flow.) The whole thing takes a few minutes the first time. If something fails, see [Troubleshooting](#troubleshooting).
 
-Prefer to install Rust/Node yourself, or don't have `winget`? Install [Rust](https://rustup.rs/) and [Node.js](https://nodejs.org/) (LTS) manually, then just run `build.bat` (same command as Step 2) — it detects they're already there and skips straight to building. There's no separate manual build sequence to type out; `build.bat` is always the one command to run, from the repo root it's in.
+**Prefer a terminal?** `cd` into the cloned folder first, then:
+- **Command Prompt (cmd.exe):** `build.bat`
+- **PowerShell** (the default on modern Windows/Windows Terminal): `.\build.bat` — note the `.\` prefix. PowerShell deliberately won't run a script from the current folder by its bare name (`build.bat` alone gives a "not recognized" error) — this isn't a bug in this project, it's a Windows security default for every script, in every project.
+
+Whichever way you run it, **never type `npm` commands directly in the repo's root folder** — `package.json` lives in `app/`, not the root, and running `npm` from the wrong folder can silently pick up an unrelated `package.json` from somewhere else on your PC instead of failing cleanly. `build.bat` always runs from the correct folder for you; that's the whole reason to use it instead of typing `npm`/`cargo` commands by hand.
+
+Prefer to install Rust/Node yourself, or don't have `winget`? Install [Rust](https://rustup.rs/) and [Node.js](https://nodejs.org/) (LTS) manually, then just run `build.bat` again (same as above) — it detects they're already there and skips straight to building. There's no separate manual build sequence to type out; `build.bat` is always the one thing to run.
 
 The built executable ends up at `app/src-tauri/target/release/app.exe`.
 
@@ -158,6 +164,8 @@ Already have it running and want the latest version? Pull the latest code (`git 
 
 ## Troubleshooting
 
+- **`'build.bat' is not recognized as the name of a cmdlet...` in PowerShell** — not a bug, a Windows/PowerShell security default: PowerShell won't run a script from the current folder by its bare name. Either double-click `build.bat` in File Explorer instead (recommended), or type `.\build.bat` (with the `.\`) in PowerShell.
+- **`npm error Missing script: "tauri"`** — you ran an `npm` command from the wrong folder. `package.json` (and its `tauri` script) lives in `app/`, not the repo root — and if there happens to be some unrelated `package.json` higher up in your folder tree (e.g. in `Desktop/` or `OneDrive/`), `npm` can silently use *that* one instead of erroring, which is exactly how you get "missing script" instead of a clearer "file not found." Use `build.bat` instead of typing `npm` commands directly — it always runs from the correct folder.
 - **`failed to run 'cargo metadata' ... program not found` during build** — Rust/Cargo isn't on your terminal's PATH. If you hit this running `npm`/`cargo` commands by hand, just run `build.bat` instead — it refreshes PATH itself after installing anything. If it happens *inside* `build.bat` itself (rare), close the terminal completely, open a brand-new one, and run `build.bat` again; verify with `cargo --version` first if you want to be sure.
 - **`npm error ... Could not read package.json`** — you're running an `npm` command from the wrong folder (it needs to run from inside `app/`, or just use `build.bat` from the repo root, which always gets this right). Check your prompt: if it shows a path like `...\offline-ai-chat\offline-ai-chat` (the folder name repeated), you ended up with a nested clone — `cd` back out to the actual repo root (the one directly containing `build.bat`, `setup.bat`, and `app/`) and run `build.bat` from there instead of typing `npm` commands by hand.
 - **"No .gguf model found"** — make sure the model file is directly inside `models/`, not a subfolder, and that it has a `.gguf` extension. Run with `--list-models` to see what the app actually finds.
