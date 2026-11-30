@@ -679,7 +679,7 @@ mod tests {
     #[test]
     fn search_documents_scopes_by_session() {
         let conn = test_conn();
-        let session_id = create_session(&conn, "test session").unwrap();
+        let session_id = create_session(&conn, "test session", "chat").unwrap();
 
         // Distinct prefix from the other test's temp dir -- both tests can
         // run concurrently and `now_millis()` alone isn't unique enough to

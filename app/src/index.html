@@ -335,17 +335,17 @@
     padding: 10px 20px; font-size: 13px; text-align: center;
   }
 
-  #noModelBanner {
+  #noModelBanner, #noEngineBanner {
     display: none;
     background: #4a3a1a; color: #ffd98e;
     padding: 10px 20px; font-size: 13px; text-align: center;
     align-items: center; justify-content: center; gap: 10px;
   }
-  #noModelBanner button {
+  #noModelBanner button, #noEngineBanner button {
     background: transparent; border: 1px solid #ffd98e; color: #ffd98e;
     padding: 3px 12px; font-size: 12px; border-radius: 6px;
   }
-  #noModelBanner button:hover { background: #ffd98e22; }
+  #noModelBanner button:hover, #noEngineBanner button:hover { background: #ffd98e22; }
 
   #scopeRow {
     padding: 4px 20px;
@@ -435,6 +435,7 @@
       </div>
     </header>
     <div id="driveLostBanner">&#9888; Drive disconnected. The engine has stopped and nothing more can be saved until you reconnect the drive and restart the app.</div>
+    <div id="noEngineBanner">&#9888; Engine not installed yet. <button id="fetchEngineBtn" type="button">Download engine</button></div>
     <div id="noModelBanner">&#9888; No model found yet. <button id="noModelBannerBtn" type="button">Add a model</button></div>
     <div id="chat"></div>
     <div id="scopeRow">
@@ -487,6 +488,8 @@ let driveLost = false;
 const driveLostBanner = document.getElementById("driveLostBanner");
 const noModelBanner = document.getElementById("noModelBanner");
 const noModelBannerBtn = document.getElementById("noModelBannerBtn");
+const noEngineBanner = document.getElementById("noEngineBanner");
+const fetchEngineBtn = document.getElementById("fetchEngineBtn");
 const modeBadge = document.getElementById("modeBadge");
 const capabilityBadge = document.getElementById("capabilityBadge");
 const modeOverlay = document.getElementById("modeOverlay");
@@ -1387,6 +1390,33 @@ openModelsFolderBtn.addEventListener("click", function() {
   tauriInvoke("open_models_folder").catch(() => {});
 });
 
+async function checkEngineStatus() {
+  if (!tauriInvoke) return;
+  let installed = true;
+  try {
+    installed = await tauriInvoke("engine_installed");
+  } catch (e) {
+    return;
+  }
+  noEngineBanner.style.display = installed ? "none" : "flex";
+}
+
+fetchEngineBtn.addEventListener("click", async function() {
+  if (!tauriInvoke) return;
+  fetchEngineBtn.disabled = true;
+  const original = fetchEngineBtn.textContent;
+  fetchEngineBtn.textContent = "Downloading... (may take a minute)";
+  try {
+    const message = await tauriInvoke("fetch_engine");
+    addMessage("sys", "⚙️ " + message);
+    await checkEngineStatus();
+  } catch (e) {
+    addMessage("sys", "⚠ " + String(e));
+  }
+  fetchEngineBtn.disabled = false;
+  fetchEngineBtn.textContent = original;
+});
+
 sendBtn.addEventListener("click", sendPrompt);
 promptEl.addEventListener("keydown", function(e) {
   if (e.key === "Enter" && !e.shiftKey) {
@@ -1593,6 +1623,7 @@ async function initModels() {
 
   await refreshModelSelector();
   refreshModelRegistry(); // populates the "no model found" banner at startup, not just when visiting the Models tab
+  checkEngineStatus();
 }
 
 function setInputEnabled(enabled) {

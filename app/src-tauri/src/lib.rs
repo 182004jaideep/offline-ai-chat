@@ -16,6 +16,7 @@ use std::time::Duration;
 use clap::Parser;
 use ephemeral::EphemeralStore;
 use models::{format_size, resolve_requested, scan_models, ModelInfo};
+use regex::Regex;
 use rusqlite::Connection;
 use tauri::{Emitter, Manager};
 use watchdog::DriveLost;
@@ -644,6 +645,111 @@ fn open_models_folder() -> Result<(), String> {
     Ok(())
 }
 
+/// Whether the bundled engine is already present, so the UI can show a
+/// "download it" banner instead of just failing silently when someone
+/// tries to load a model with no engine installed.
+#[tauri::command]
+fn engine_installed() -> bool {
+    engine_exe_path(&drive_root()).exists()
+}
+
+/// Fetches the llama.cpp engine (MIT-licensed) straight from its GitHub
+/// releases, the same source and selection logic as setup.bat/
+/// setup-installed.bat's PowerShell step -- just done in-app instead of a
+/// separate script, so there's one less manual step between installing
+/// this app and it actually working.
+#[tauri::command]
+fn fetch_engine() -> Result<String, String> {
+    let root = drive_root();
+    let dir = root.join("engine");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("could not create engine folder: {}", e))?;
+
+    let agent = ureq::AgentBuilder::new().build();
+
+    let releases: serde_json::Value = agent
+        .get("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10")
+        .set("User-Agent", "offline-ai-chat")
+        .call()
+        .map_err(|e| format!("could not reach GitHub: {}", e))?
+        .into_json()
+        .map_err(|e| format!("could not parse the releases list: {}", e))?;
+
+    let tag_re = Regex::new(r"^b\d+$").map_err(|e| e.to_string())?;
+    let release = releases
+        .as_array()
+        .and_then(|releases| {
+            releases.iter().find(|r| {
+                r.get("tag_name")
+                    .and_then(|t| t.as_str())
+                    .map(|t| tag_re.is_match(t))
+                    .unwrap_or(false)
+            })
+        })
+        .ok_or_else(|| "Could not find a numbered llama.cpp build release.".to_string())?;
+
+    let download_url = release
+        .get("assets")
+        .and_then(|a| a.as_array())
+        .and_then(|assets| {
+            assets.iter().find(|a| {
+                a.get("name")
+                    .and_then(|n| n.as_str())
+                    .map(|n| n.ends_with("-bin-win-cpu-x64.zip"))
+                    .unwrap_or(false)
+            })
+        })
+        .and_then(|asset| asset.get("browser_download_url"))
+        .and_then(|u| u.as_str())
+        .ok_or_else(|| "Could not find a Windows CPU build asset in that release.".to_string())?
+        .to_string();
+
+    let mut zip_bytes = Vec::new();
+    agent
+        .get(&download_url)
+        .set("User-Agent", "offline-ai-chat")
+        .call()
+        .map_err(|e| format!("could not download the engine: {}", e))?
+        .into_reader()
+        .read_to_end(&mut zip_bytes)
+        .map_err(|e| format!("could not read the downloaded file: {}", e))?;
+
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes))
+        .map_err(|e| format!("downloaded file wasn't a valid zip: {}", e))?;
+
+    let mut installed = 0;
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
+        if entry.is_dir() {
+            continue;
+        }
+        let Some(name) = entry.enclosed_name().and_then(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| n.to_string())
+        }) else {
+            continue;
+        };
+        let is_dll = name.to_lowercase().ends_with(".dll");
+        let is_server = name.eq_ignore_ascii_case("llama-server.exe");
+        if !is_dll && !is_server {
+            continue;
+        }
+
+        let dest = dir.join(&name);
+        let mut out =
+            std::fs::File::create(&dest).map_err(|e| format!("could not write {:?}: {}", dest, e))?;
+        std::io::copy(&mut entry, &mut out)
+            .map_err(|e| format!("could not extract {}: {}", name, e))?;
+        installed += 1;
+    }
+
+    if installed == 0 {
+        return Err("Downloaded archive didn't contain the expected engine files.".to_string());
+    }
+
+    Ok(format!("Installed {} engine file(s).", installed))
+}
+
 /// Writes a code block's content to a location the user explicitly picks
 /// via a native save dialog. Deliberately NOT gated by `check_drive` or
 /// any privacy mode: this is a one-off, user-initiated export *out* of
@@ -1219,6 +1325,8 @@ pub fn run() {
             pick_and_ingest_document,
             pick_and_import_model,
             open_models_folder,
+            engine_installed,
+            fetch_engine,
             save_text_to_file,
             delete_document,
             add_note,
@@ -1272,4 +1380,42 @@ pub fn run() {
             app_handle.state::<EphemeralStore>().end_all();
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Hits the real GitHub API and downloads the real engine zip (~100MB+)
+    /// -- deliberately not run by default (`cargo test` skips #[ignore]d
+    /// tests). Run explicitly with `cargo test fetch_engine_works_for_real
+    /// -- --ignored --nocapture` to verify the download+extract logic
+    /// against the live release feed whenever it's changed.
+    #[test]
+    #[ignore]
+    fn fetch_engine_works_for_real() {
+        let root = drive_root();
+        let engine_dir = root.join("engine");
+        let _ = std::fs::remove_dir_all(&engine_dir);
+
+        let result = fetch_engine();
+        assert!(result.is_ok(), "fetch_engine failed: {:?}", result);
+
+        assert!(
+            engine_exe_path(&root).exists(),
+            "llama-server.exe wasn't extracted to {:?}",
+            engine_dir
+        );
+        let dll_count = std::fs::read_dir(&engine_dir)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| {
+                e.path()
+                    .extension()
+                    .map(|ext| ext.eq_ignore_ascii_case("dll"))
+                    .unwrap_or(false)
+            })
+            .count();
+        assert!(dll_count > 0, "no DLLs were extracted alongside llama-server.exe");
+    }
 }

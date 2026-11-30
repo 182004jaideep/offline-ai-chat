@@ -92,12 +92,15 @@ This branch builds a normal installed Windows app instead of the portable USB-dr
 | Data/models/engine | Next to the `.exe` itself | `%LOCALAPPDATA%\OfflineAI\` (created automatically on first launch) |
 | Uninstalling | Delete the folder | Normal Windows uninstall (Settings → Apps), or `uninstall.exe` in the install folder |
 
-**Setup, step by step:**
+**Easiest path — if you just want to run it, not build it:** grab the `.msi` or `-setup.exe` from this repo's [Releases page](https://github.com/182004jaideep/offline-ai-chat/releases), run it, then launch "Offline AI" from the Start menu. The app itself will show a banner offering to download the engine with one click (no script to find or run), and another banner once you need a model — see [Choosing a model](#choosing-a-model).
+
+**Building it yourself instead:**
 1. Clone the repo and run `build.bat` from its root — it installs Rust/Node if you don't already have them (via `winget`), then builds. This produces both a `.msi` and an NSIS `-setup.exe` under `app/src-tauri/target/release/bundle/`.
 2. Run the installer. It installs per-user, no admin rights required.
-3. Run **`setup-installed.bat`** once (from this repo, or copy it anywhere) — it fetches the llama.cpp engine into `%LOCALAPPDATA%\OfflineAI\engine` and tells you which model to download, the same way `setup.bat` does for the portable build.
-4. Download a model per [Choosing a model](#choosing-a-model) below, and drop it into `%LOCALAPPDATA%\OfflineAI\models` (the setup script opens that folder for you).
-5. Launch "Offline AI" from the Start menu like any other installed app.
+3. Launch "Offline AI" from the Start menu. On first launch, click the **"Download engine"** banner — it fetches the llama.cpp engine straight from inside the app (same source as before, just no separate script to run now).
+4. Download a model per [Choosing a model](#choosing-a-model) below and drop it into `%LOCALAPPDATA%\OfflineAI\models` — the app's "Add a model" banner opens a native file picker for this, or use **"Open models folder"** in the Models tab to drag one in by hand.
+
+(`setup-installed.bat` still exists for anyone who prefers a script over clicking a banner, but it's no longer a required step.)
 
 Why data lives in `%LOCALAPPDATA%` instead of next to the `.exe`: an installed app's own folder is either `Program Files` (needs admin to write) or gets wiped on uninstall/reinstall — neither is a safe place for your chat history. `%LOCALAPPDATA%\OfflineAI` survives an uninstall, so reinstalling the app doesn't lose your conversations (though uninstalling doesn't delete that folder either — remove it yourself if you want a clean wipe).
 
