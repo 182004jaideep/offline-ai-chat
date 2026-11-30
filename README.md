@@ -59,14 +59,9 @@ build.bat
 ```
 `build.bat` checks whether Rust and Node.js are installed, installs whichever is missing via `winget` (built into Windows 10/11), and then builds the app. **If it just installed something, it will tell you to close the terminal, open a new one, and run `build.bat` again** — this is a real Windows limitation (a terminal can't see a just-installed program until it's restarted), not a bug, and skipping this step is the single most common cause of a `cargo` / `program not found` error on the next run. The whole thing takes a few minutes the first time. If something fails, see [Troubleshooting](#troubleshooting).
 
-Prefer to install Rust/Node yourself, or don't have `winget`? The manual equivalent is:
-```bash
-# in a NEW terminal after installing https://rustup.rs/ and https://nodejs.org/ (LTS)
-cd offline-ai-chat/app
-npm install
-npm run tauri build
-```
-Either way, the built executable ends up at `app/src-tauri/target/release/app.exe`.
+Prefer to install Rust/Node yourself, or don't have `winget`? Install [Rust](https://rustup.rs/) and [Node.js](https://nodejs.org/) (LTS) manually, **open a brand-new terminal** afterward, and just run `build.bat` again (same command as Step 2) — it detects they're already there and skips straight to building. There's no separate manual build sequence to type out; `build.bat` is always the one command to run, from the repo root it's in.
+
+The built executable ends up at `app/src-tauri/target/release/app.exe`.
 
 **Step 3 — Move the built app into place.** Copy `app.exe` out of that `target/` folder up to the repo root (`offline-ai-chat/`), next to `models/` and `setup.bat`. Rename it to `OfflineAI.exe` if you'd like a friendlier name. This is what makes the final result a single self-contained folder you can carry on a USB drive.
 
@@ -164,6 +159,7 @@ Already have it running and want the latest version? Pull the latest code (`git 
 ## Troubleshooting
 
 - **`failed to run 'cargo metadata' ... program not found` during build** — Rust/Cargo isn't on your terminal's PATH. If you just installed it (manually or via `build.bat`), **close the terminal completely and open a brand-new one** before retrying; Windows won't apply a PATH change to a terminal that was already open. Verify with `cargo --version` in the new terminal before re-running the build.
+- **`npm error ... Could not read package.json`** — you're running an `npm` command from the wrong folder (it needs to run from inside `app/`, or just use `build.bat` from the repo root, which always gets this right). Check your prompt: if it shows a path like `...\offline-ai-chat\offline-ai-chat` (the folder name repeated), you ended up with a nested clone — `cd` back out to the actual repo root (the one directly containing `build.bat`, `setup.bat`, and `app/`) and run `build.bat` from there instead of typing `npm` commands by hand.
 - **"No .gguf model found"** — make sure the model file is directly inside `models/`, not a subfolder, and that it has a `.gguf` extension. Run with `--list-models` to see what the app actually finds.
 - **Port 8585 (or later) already in use** — the app automatically tries the next port for each additional model; if a single model still fails to load, check what else is bound to `127.0.0.1:8585`.
 - **"Database looked damaged" warning** — this happens if the drive was unplugged mid-write in a previous session. The app automatically moves the damaged file aside (`data/offlineai.*.corrupt-*.db`) and starts fresh; your old data isn't deleted, just renamed.
