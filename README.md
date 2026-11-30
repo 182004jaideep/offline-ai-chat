@@ -8,7 +8,7 @@ Build it once, then carry it (and your models) on a pendrive. It's a real deskto
 
 ### Contents
 
-[Why offline AI](#why) · [Licensing & who can use this](#licensing--who-can-use-this) · [Quick start](#quick-start) · [Choosing a model](#choosing-a-model) · [Limitations](#limitations) · [Privacy modes](#privacy-modes) · [How it works](#how-it-works) · [Project structure](#project-structure) · [Troubleshooting](#troubleshooting) · [FAQ](#faq) · [Roadmap](#roadmap) · [Contributing](#contributing)
+[Why offline AI](#why) · [Licensing & who can use this](#licensing--who-can-use-this) · [Quick start](#quick-start) · [Choosing a model](#choosing-a-model) · [Limitations](#limitations) · [Privacy modes](#privacy-modes) · [How it works](#how-it-works) · [Project structure](#project-structure) · [Updating](#updating) · [Troubleshooting](#troubleshooting) · [FAQ](#faq) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
 ## Why
 
@@ -153,6 +153,14 @@ offline-ai-chat/
 
 `engine/`'s contents, every `.gguf` model, and the `data/` database are intentionally **not** committed to this repo (see `.gitignore`) — `setup.bat` fetches the engine, the model download is manual since the "right" model depends on your hardware, and `data/` is the user's own private chat history.
 
+## Updating
+
+Already have it running and want the latest version? Pull the latest code (`git pull`), run `build.bat` again, and **replace `OfflineAI.exe` with the newly built one** — same filename, same folder, next to `models/`/`engine/`/`data/`. That's the whole procedure:
+
+- `engine/`, `models/`, and `data/` are completely separate from the `.exe` itself, so they're never touched by this — your chat history, notes, and documents all carry over untouched.
+- The database schema only ever adds new tables/columns, never removes or renames existing ones, so an older database always keeps working with a newer app version.
+- There's no in-app "check for updates" yet — nothing tells you a new version exists, you just have to know to check. That's on the [Roadmap](#roadmap).
+
 ## Troubleshooting
 
 - **`failed to run 'cargo metadata' ... program not found` during build** — Rust/Cargo isn't on your terminal's PATH. If you just installed it (manually or via `build.bat`), **close the terminal completely and open a brand-new one** before retrying; Windows won't apply a PATH change to a terminal that was already open. Verify with `cargo --version` in the new terminal before re-running the build.
@@ -184,7 +192,8 @@ The app is built on Tauri, which is cross-platform in principle, but this repo c
 
 ## Roadmap
 
-- [ ] Packaged, one-command release build (today you build from source with Rust + Node)
+- [ ] Packaged, one-command release build (today you build from source with Rust + Node, via `build.bat`)
+- [ ] In-app "check for updates" (updating works -- see [Updating](#updating) -- but nothing tells you a new version exists)
 - [ ] macOS / Linux build targets
 - [ ] `.pptx` and other document formats for offline search
 - [ ] GPU-accelerated engine option (CUDA/Vulkan builds are already published upstream by llama.cpp)
