@@ -14,6 +14,17 @@ edition = "2024"
 name = "app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# Portable build (main branch default: `portable` on): every path resolves
+# next to the running .exe -- nothing lands on the host system, by design.
+# Installed build (this branch's default: `portable` off): paths resolve
+# to the user's own %LOCALAPPDATA% instead, like a normal installed Windows
+# app, since an installer typically can't write back into its own install
+# directory (Program Files needs admin, and an uninstall/reinstall would
+# wipe it anyway). See drive_root() in src/lib.rs.
+default = []
+portable = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

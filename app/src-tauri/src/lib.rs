@@ -695,11 +695,35 @@ fn end_disappearing_session(token: String, ephemeral: tauri::State<EphemeralStor
 /// Directory the running executable lives in. In a portable layout this is
 /// the pendrive root (or wherever the app was copied), and every path the
 /// app touches is resolved relative to it -- never %APPDATA%/%LOCALAPPDATA%/registry.
+/// Portable build (default): resolves next to the running .exe, so a USB
+/// drive carries everything it touches and nothing lands on the host.
+#[cfg(feature = "portable")]
 fn drive_root() -> PathBuf {
     let exe = env::current_exe().expect("failed to resolve current executable path");
     exe.parent()
         .expect("executable has no parent directory")
         .to_path_buf()
+}
+
+/// Installed build: resolves to the user's own per-user data folder, like
+/// any normal installed Windows app. Not next to the installed .exe --
+/// that's typically Program Files (needs admin to write) or a folder an
+/// uninstall/reinstall would wipe, neither of which is a safe place for a
+/// user's chat history.
+#[cfg(not(feature = "portable"))]
+fn drive_root() -> PathBuf {
+    let base = env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            env::current_exe()
+                .ok()
+                .and_then(|p| p.parent().map(|p| p.to_path_buf()))
+                .unwrap_or_else(|| PathBuf::from("."))
+        });
+    let root = base.join("OfflineAI");
+    let _ = std::fs::create_dir_all(root.join("models"));
+    let _ = std::fs::create_dir_all(root.join("engine"));
+    root
 }
 
 /// Path to the bundled llama-server.exe, kept in its own `engine/` folder
