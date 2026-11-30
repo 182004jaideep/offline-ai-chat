@@ -92,7 +92,7 @@ This branch builds a normal installed Windows app instead of the portable USB-dr
 | Uninstalling | Delete the folder | Normal Windows uninstall (Settings → Apps), or `uninstall.exe` in the install folder |
 
 **Setup, step by step:**
-1. Build it: `cd app && npm install && npm run tauri build` (same prerequisites as the portable Quick start — Rust + Node). This produces both a `.msi` and an NSIS `-setup.exe` under `app/src-tauri/target/release/bundle/`.
+1. Clone the repo and run `build.bat` from its root — it installs Rust/Node if you don't already have them (via `winget`), then builds. This produces both a `.msi` and an NSIS `-setup.exe` under `app/src-tauri/target/release/bundle/`.
 2. Run the installer. It installs per-user, no admin rights required.
 3. Run **`setup-installed.bat`** once (from this repo, or copy it anywhere) — it fetches the llama.cpp engine into `%LOCALAPPDATA%\OfflineAI\engine` and tells you which model to download, the same way `setup.bat` does for the portable build.
 4. Download a model per [Choosing a model](#choosing-a-model) below, and drop it into `%LOCALAPPDATA%\OfflineAI\models` (the setup script opens that folder for you).

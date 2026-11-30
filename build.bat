@@ -79,7 +79,7 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-call npm run tauri build -- --no-bundle
+call npm run tauri build
 if errorlevel 1 (
     echo [ERROR] Build failed -- see the output above.
     pause
@@ -89,7 +89,8 @@ if errorlevel 1 (
 echo.
 echo [OK] Build complete.
 echo.
-echo Next: copy app\src-tauri\target\release\app.exe to this repo's root
-echo folder (next to models\ and setup.bat), rename it to OfflineAI.exe,
-echo then run setup.bat.
+echo Next: run the installer at
+echo   app\src-tauri\target\release\bundle\nsis\Offline AI_0.1.0_x64-setup.exe
+echo (or the .msi next to it), then run setup-installed.bat once to fetch
+echo the engine.
 pause
