@@ -335,6 +335,18 @@
     padding: 10px 20px; font-size: 13px; text-align: center;
   }
 
+  #noModelBanner {
+    display: none;
+    background: #4a3a1a; color: #ffd98e;
+    padding: 10px 20px; font-size: 13px; text-align: center;
+    align-items: center; justify-content: center; gap: 10px;
+  }
+  #noModelBanner button {
+    background: transparent; border: 1px solid #ffd98e; color: #ffd98e;
+    padding: 3px 12px; font-size: 12px; border-radius: 6px;
+  }
+  #noModelBanner button:hover { background: #ffd98e22; }
+
   #scopeRow {
     padding: 4px 20px;
     font-size: 11px;
@@ -389,6 +401,8 @@
       <div id="sessionList"><div class="sidebarEmpty">No saved chats yet.</div></div>
     </div>
     <div class="sidebarPanel" id="modelsPanel">
+      <button class="sidebarAction" id="importModelBtn" type="button">+ Import model (.gguf)...</button>
+      <button class="sidebarAction" id="openModelsFolderBtn" type="button">Open models folder</button>
       <div id="ctxSelectRow">
         <label for="ctxSelect">Context for next load</label>
         <select id="ctxSelect">
@@ -421,6 +435,7 @@
       </div>
     </header>
     <div id="driveLostBanner">&#9888; Drive disconnected. The engine has stopped and nothing more can be saved until you reconnect the drive and restart the app.</div>
+    <div id="noModelBanner">&#9888; No model found yet. <button id="noModelBannerBtn" type="button">Add a model</button></div>
     <div id="chat"></div>
     <div id="scopeRow">
       <label><input type="checkbox" id="wholeLibraryToggle"> Search whole document library (default: just what's attached to this conversation)</label>
@@ -470,6 +485,8 @@ let ephemeralAttachedDocIds = []; // Disappearing-mode only; reset on every new 
 let searchWholeLibrary = false; // default: scope retrieval to this conversation's attachments
 let driveLost = false;
 const driveLostBanner = document.getElementById("driveLostBanner");
+const noModelBanner = document.getElementById("noModelBanner");
+const noModelBannerBtn = document.getElementById("noModelBannerBtn");
 const modeBadge = document.getElementById("modeBadge");
 const capabilityBadge = document.getElementById("capabilityBadge");
 const modeOverlay = document.getElementById("modeOverlay");
@@ -499,6 +516,8 @@ const noteListEl = document.getElementById("noteList");
 const newChatBtn = document.getElementById("newChatBtn");
 const addDocBtn = document.getElementById("addDocBtn");
 const newNoteBtn = document.getElementById("newNoteBtn");
+const importModelBtn = document.getElementById("importModelBtn");
+const openModelsFolderBtn = document.getElementById("openModelsFolderBtn");
 
 let currentModelName = "model";
 let currentModelCtx = 4096;
@@ -1342,6 +1361,32 @@ tabNotes.addEventListener("click", function() {
   refreshNotes();
 });
 
+noModelBannerBtn.addEventListener("click", function() {
+  switchSidebarTab(tabModels, modelsPanel);
+  refreshModelRegistry();
+});
+
+importModelBtn.addEventListener("click", async function() {
+  if (!tauriInvoke) return;
+  importModelBtn.disabled = true;
+  const original = importModelBtn.textContent;
+  importModelBtn.textContent = "Importing...";
+  try {
+    const name = await tauriInvoke("pick_and_import_model");
+    addMessage("sys", "📦 Imported model: " + name);
+    refreshModelRegistry();
+  } catch (e) {
+    if (String(e) !== "No file selected") addMessage("sys", "⚠ " + String(e));
+  }
+  importModelBtn.disabled = false;
+  importModelBtn.textContent = original;
+});
+
+openModelsFolderBtn.addEventListener("click", function() {
+  if (!tauriInvoke) return;
+  tauriInvoke("open_models_folder").catch(() => {});
+});
+
 sendBtn.addEventListener("click", sendPrompt);
 promptEl.addEventListener("keydown", function(e) {
   if (e.key === "Enter" && !e.shiftKey) {
@@ -1422,9 +1467,11 @@ async function refreshModelRegistry() {
     return;
   }
 
+  noModelBanner.style.display = entries.length === 0 ? "flex" : "none";
+
   modelRegistryListEl.innerHTML = "";
   if (entries.length === 0) {
-    modelRegistryListEl.innerHTML = '<div class="sidebarEmpty">No .gguf models found in models/.</div>';
+    modelRegistryListEl.innerHTML = '<div class="sidebarEmpty">No .gguf models found yet -- use the buttons above to add one.</div>';
     return;
   }
 
@@ -1545,6 +1592,7 @@ async function initModels() {
   }
 
   await refreshModelSelector();
+  refreshModelRegistry(); // populates the "no model found" banner at startup, not just when visiting the Models tab
 }
 
 function setInputEnabled(enabled) {

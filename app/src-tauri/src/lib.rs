@@ -596,6 +596,54 @@ fn pick_and_ingest_document(
     })
 }
 
+/// Lets the user browse to a `.gguf` file anywhere on disk (wherever they
+/// downloaded it) and copies it into `models/`, instead of requiring them
+/// to find and manually move it into that folder themselves -- the only
+/// option before this existed. Copies rather than moves, so the user's
+/// original download is never touched.
+#[tauri::command]
+fn pick_and_import_model(drive: tauri::State<DriveLost>) -> Result<String, String> {
+    check_drive(&drive)?;
+    let path = rfd::FileDialog::new()
+        .add_filter("GGUF model", &["gguf"])
+        .set_title("Import a .gguf model")
+        .pick_file();
+    let Some(path) = path else {
+        return Err("No file selected".to_string());
+    };
+
+    let file_name = path
+        .file_name()
+        .ok_or_else(|| "Selected file has no name".to_string())?;
+    let root = drive_root();
+    let dest = models::models_dir(&root).join(file_name);
+    if dest.exists() {
+        return Err(format!(
+            "A model named {:?} already exists -- rename one of them first.",
+            file_name
+        ));
+    }
+
+    std::fs::copy(&path, &dest)
+        .map_err(|e| format!("could not copy model: {}", e))?;
+    Ok(file_name.to_string_lossy().to_string())
+}
+
+/// Opens `models/` in Explorer, for anyone who'd rather drag a file in
+/// themselves than use the picker above -- also the only way to discover
+/// where the installed build keeps it (%LOCALAPPDATA%\OfflineAI\models),
+/// since that path isn't visible anywhere else in the running app.
+#[tauri::command]
+fn open_models_folder() -> Result<(), String> {
+    let dir = models::models_dir(&drive_root());
+    let _ = std::fs::create_dir_all(&dir);
+    std::process::Command::new("explorer")
+        .arg(&dir)
+        .spawn()
+        .map_err(|e| format!("could not open {:?}: {}", dir, e))?;
+    Ok(())
+}
+
 /// Writes a code block's content to a location the user explicitly picks
 /// via a native save dialog. Deliberately NOT gated by `check_drive` or
 /// any privacy mode: this is a one-off, user-initiated export *out* of
@@ -1145,6 +1193,8 @@ pub fn run() {
             get_session_documents,
             list_documents,
             pick_and_ingest_document,
+            pick_and_import_model,
+            open_models_folder,
             save_text_to_file,
             delete_document,
             add_note,
