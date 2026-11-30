@@ -57,9 +57,9 @@ git clone https://github.com/182004jaideep/offline-ai-chat.git
 cd offline-ai-chat
 build.bat
 ```
-`build.bat` checks whether Rust and Node.js are installed, installs whichever is missing via `winget` (built into Windows 10/11), and then builds the app. **If it just installed something, it will tell you to close the terminal, open a new one, and run `build.bat` again** — this is a real Windows limitation (a terminal can't see a just-installed program until it's restarted), not a bug, and skipping this step is the single most common cause of a `cargo` / `program not found` error on the next run. The whole thing takes a few minutes the first time. If something fails, see [Troubleshooting](#troubleshooting).
+`build.bat` checks whether Rust and Node.js are installed, installs whichever is missing via `winget` (built into Windows 10/11), refreshes its own view of PATH so it can see what it just installed, and builds — all in that one run. (On the rare machine where that refresh doesn't take, it'll fall back to telling you to close the terminal, open a new one, and run `build.bat` again — but this should be the exception, not the normal flow.) The whole thing takes a few minutes the first time. If something fails, see [Troubleshooting](#troubleshooting).
 
-Prefer to install Rust/Node yourself, or don't have `winget`? Install [Rust](https://rustup.rs/) and [Node.js](https://nodejs.org/) (LTS) manually, **open a brand-new terminal** afterward, and just run `build.bat` again (same command as Step 2) — it detects they're already there and skips straight to building. There's no separate manual build sequence to type out; `build.bat` is always the one command to run, from the repo root it's in.
+Prefer to install Rust/Node yourself, or don't have `winget`? Install [Rust](https://rustup.rs/) and [Node.js](https://nodejs.org/) (LTS) manually, then just run `build.bat` (same command as Step 2) — it detects they're already there and skips straight to building. There's no separate manual build sequence to type out; `build.bat` is always the one command to run, from the repo root it's in.
 
 The built executable ends up at `app/src-tauri/target/release/app.exe`.
 
@@ -158,7 +158,7 @@ Already have it running and want the latest version? Pull the latest code (`git 
 
 ## Troubleshooting
 
-- **`failed to run 'cargo metadata' ... program not found` during build** — Rust/Cargo isn't on your terminal's PATH. If you just installed it (manually or via `build.bat`), **close the terminal completely and open a brand-new one** before retrying; Windows won't apply a PATH change to a terminal that was already open. Verify with `cargo --version` in the new terminal before re-running the build.
+- **`failed to run 'cargo metadata' ... program not found` during build** — Rust/Cargo isn't on your terminal's PATH. If you hit this running `npm`/`cargo` commands by hand, just run `build.bat` instead — it refreshes PATH itself after installing anything. If it happens *inside* `build.bat` itself (rare), close the terminal completely, open a brand-new one, and run `build.bat` again; verify with `cargo --version` first if you want to be sure.
 - **`npm error ... Could not read package.json`** — you're running an `npm` command from the wrong folder (it needs to run from inside `app/`, or just use `build.bat` from the repo root, which always gets this right). Check your prompt: if it shows a path like `...\offline-ai-chat\offline-ai-chat` (the folder name repeated), you ended up with a nested clone — `cd` back out to the actual repo root (the one directly containing `build.bat`, `setup.bat`, and `app/`) and run `build.bat` from there instead of typing `npm` commands by hand.
 - **"No .gguf model found"** — make sure the model file is directly inside `models/`, not a subfolder, and that it has a `.gguf` extension. Run with `--list-models` to see what the app actually finds.
 - **Port 8585 (or later) already in use** — the app automatically tries the next port for each additional model; if a single model still fails to load, check what else is bound to `127.0.0.1:8585`.
