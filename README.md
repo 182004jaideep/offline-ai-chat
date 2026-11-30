@@ -6,9 +6,11 @@ Build it once, then carry it (and your models) on a pendrive. It's a real deskto
 
 ![platform](https://img.shields.io/badge/platform-Windows-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![status](https://img.shields.io/badge/status-early--stage-orange)
 
+> **You're on the `windows-installer` branch.** This is a normal installed Windows app (MSI/NSIS installer, data in `%LOCALAPPDATA%\OfflineAI`) for people who just want it on their laptop like any other program — not the portable, carry-on-a-USB-drive build `main` describes below. See [Installed Windows version](#installed-windows-version) for what's different. Everything else in this README (features, models, privacy modes) applies the same way to both.
+
 ### Contents
 
-[Why offline AI](#why) · [Licensing & who can use this](#licensing--who-can-use-this) · [Quick start](#quick-start) · [Choosing a model](#choosing-a-model) · [Limitations](#limitations) · [Privacy modes](#privacy-modes) · [How it works](#how-it-works) · [Project structure](#project-structure) · [Troubleshooting](#troubleshooting) · [FAQ](#faq) · [Roadmap](#roadmap) · [Contributing](#contributing)
+[Why offline AI](#why) · [Licensing & who can use this](#licensing--who-can-use-this) · [Quick start](#quick-start) · [Installed Windows version](#installed-windows-version) · [Choosing a model](#choosing-a-model) · [Limitations](#limitations) · [Privacy modes](#privacy-modes) · [How it works](#how-it-works) · [Project structure](#project-structure) · [Troubleshooting](#troubleshooting) · [FAQ](#faq) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
 ## Why
 
@@ -73,6 +75,28 @@ This takes a few minutes the first time (it's compiling the Rust backend). When 
 **Step 6 — Run the app.** Double-click `OfflineAI.exe`. A window opens; wait a few seconds for "Engine ready" in the top-right status. From a terminal instead, you can pass `--list-models` to see what it found, or `--model <name>` to pick a specific one.
 
 **Step 7 — Pick a privacy mode** in the window that opens (Normal or Disappearing — see [Privacy modes](#privacy-modes)), then start chatting. Closing the window stops everything cleanly — no background process is left running.
+
+## Installed Windows version
+
+This branch builds a normal installed Windows app instead of the portable USB-drive layout `main` uses. The difference is entirely in *where things live*, not in features:
+
+| | Portable (`main`) | Installed (this branch) |
+|---|---|---|
+| Distribution | Copy a folder onto a USB drive | Run an installer (`.msi` or `-setup.exe`) |
+| App location | Wherever you copy it | `%LOCALAPPDATA%\Offline AI\` (per-user, no admin needed) |
+| Data/models/engine | Next to the `.exe` itself | `%LOCALAPPDATA%\OfflineAI\` (created automatically on first launch) |
+| Uninstalling | Delete the folder | Normal Windows uninstall (Settings → Apps), or `uninstall.exe` in the install folder |
+
+**Setup, step by step:**
+1. Build it: `cd app && npm install && npm run tauri build` (same prerequisites as the portable Quick start — Rust + Node). This produces both a `.msi` and an NSIS `-setup.exe` under `app/src-tauri/target/release/bundle/`.
+2. Run the installer. It installs per-user, no admin rights required.
+3. Run **`setup-installed.bat`** once (from this repo, or copy it anywhere) — it fetches the llama.cpp engine into `%LOCALAPPDATA%\OfflineAI\engine` and tells you which model to download, the same way `setup.bat` does for the portable build.
+4. Download a model per [Choosing a model](#choosing-a-model) below, and drop it into `%LOCALAPPDATA%\OfflineAI\models` (the setup script opens that folder for you).
+5. Launch "Offline AI" from the Start menu like any other installed app.
+
+Why data lives in `%LOCALAPPDATA%` instead of next to the `.exe`: an installed app's own folder is either `Program Files` (needs admin to write) or gets wiped on uninstall/reinstall — neither is a safe place for your chat history. `%LOCALAPPDATA%\OfflineAI` survives an uninstall, so reinstalling the app doesn't lose your conversations (though uninstalling doesn't delete that folder either — remove it yourself if you want a clean wipe).
+
+This branch hasn't been merged to `main` yet; `main` stays the portable-only build until this has had more real-world testing.
 
 ## Choosing a model
 

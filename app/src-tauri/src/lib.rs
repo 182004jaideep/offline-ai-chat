@@ -596,6 +596,54 @@ fn pick_and_ingest_document(
     })
 }
 
+/// Lets the user browse to a `.gguf` file anywhere on disk (wherever they
+/// downloaded it) and copies it into `models/`, instead of requiring them
+/// to find and manually move it into that folder themselves -- the only
+/// option before this existed. Copies rather than moves, so the user's
+/// original download is never touched.
+#[tauri::command]
+fn pick_and_import_model(drive: tauri::State<DriveLost>) -> Result<String, String> {
+    check_drive(&drive)?;
+    let path = rfd::FileDialog::new()
+        .add_filter("GGUF model", &["gguf"])
+        .set_title("Import a .gguf model")
+        .pick_file();
+    let Some(path) = path else {
+        return Err("No file selected".to_string());
+    };
+
+    let file_name = path
+        .file_name()
+        .ok_or_else(|| "Selected file has no name".to_string())?;
+    let root = drive_root();
+    let dest = models::models_dir(&root).join(file_name);
+    if dest.exists() {
+        return Err(format!(
+            "A model named {:?} already exists -- rename one of them first.",
+            file_name
+        ));
+    }
+
+    std::fs::copy(&path, &dest)
+        .map_err(|e| format!("could not copy model: {}", e))?;
+    Ok(file_name.to_string_lossy().to_string())
+}
+
+/// Opens `models/` in Explorer, for anyone who'd rather drag a file in
+/// themselves than use the picker above -- also the only way to discover
+/// where the installed build keeps it (%LOCALAPPDATA%\OfflineAI\models),
+/// since that path isn't visible anywhere else in the running app.
+#[tauri::command]
+fn open_models_folder() -> Result<(), String> {
+    let dir = models::models_dir(&drive_root());
+    let _ = std::fs::create_dir_all(&dir);
+    std::process::Command::new("explorer")
+        .arg(&dir)
+        .spawn()
+        .map_err(|e| format!("could not open {:?}: {}", dir, e))?;
+    Ok(())
+}
+
 /// Writes a code block's content to a location the user explicitly picks
 /// via a native save dialog. Deliberately NOT gated by `check_drive` or
 /// any privacy mode: this is a one-off, user-initiated export *out* of
@@ -695,11 +743,35 @@ fn end_disappearing_session(token: String, ephemeral: tauri::State<EphemeralStor
 /// Directory the running executable lives in. In a portable layout this is
 /// the pendrive root (or wherever the app was copied), and every path the
 /// app touches is resolved relative to it -- never %APPDATA%/%LOCALAPPDATA%/registry.
+/// Portable build (default): resolves next to the running .exe, so a USB
+/// drive carries everything it touches and nothing lands on the host.
+#[cfg(feature = "portable")]
 fn drive_root() -> PathBuf {
     let exe = env::current_exe().expect("failed to resolve current executable path");
     exe.parent()
         .expect("executable has no parent directory")
         .to_path_buf()
+}
+
+/// Installed build: resolves to the user's own per-user data folder, like
+/// any normal installed Windows app. Not next to the installed .exe --
+/// that's typically Program Files (needs admin to write) or a folder an
+/// uninstall/reinstall would wipe, neither of which is a safe place for a
+/// user's chat history.
+#[cfg(not(feature = "portable"))]
+fn drive_root() -> PathBuf {
+    let base = env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            env::current_exe()
+                .ok()
+                .and_then(|p| p.parent().map(|p| p.to_path_buf()))
+                .unwrap_or_else(|| PathBuf::from("."))
+        });
+    let root = base.join("OfflineAI");
+    let _ = std::fs::create_dir_all(root.join("models"));
+    let _ = std::fs::create_dir_all(root.join("engine"));
+    root
 }
 
 /// Path to the bundled llama-server.exe, kept in its own `engine/` folder
@@ -1145,6 +1217,8 @@ pub fn run() {
             get_session_documents,
             list_documents,
             pick_and_ingest_document,
+            pick_and_import_model,
+            open_models_folder,
             save_text_to_file,
             delete_document,
             add_note,
