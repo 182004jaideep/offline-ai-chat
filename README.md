@@ -47,22 +47,26 @@ Short answer: **yes, you can use this, including commercially**, for most of the
 
 No prior Rust/Node/AI experience assumed — follow these in order.
 
-**Prerequisites (only needed to *build* the app, not to run it afterward):**
-- Windows 10 or 11.
-- [Rust](https://rustup.rs/) — run the installer, accept the defaults. Check it worked by opening a new terminal and running `rustc --version`; it should print a version number, not "command not found."
-- [Node.js](https://nodejs.org/) (LTS version) — same idea: `node --version` should print a number afterward.
-- That's it. WebView2 (the native window renderer) is already built into Windows 10/11, so nothing extra is needed to *run* the built app — only to build it.
+**Prerequisites:** Windows 10 or 11. That's genuinely it to get started — `build.bat` below installs the rest (Rust + Node, needed only to *build* the app, never to run it afterward) for you if they're missing. WebView2 (the native window renderer) is already built into Windows 10/11, so nothing extra is needed to *run* the built app.
 
 **Step 1 — Check how much RAM your machine has.** Right-click the taskbar → Task Manager → Performance tab → Memory. Note the total (e.g. "8.0 GB"). You'll need this in Step 4.
 
-**Step 2 — Clone this repo and build the app:**
+**Step 2 — Clone this repo and run the build helper:**
 ```bash
 git clone https://github.com/182004jaideep/offline-ai-chat.git
+cd offline-ai-chat
+build.bat
+```
+`build.bat` checks whether Rust and Node.js are installed, installs whichever is missing via `winget` (built into Windows 10/11), and then builds the app. **If it just installed something, it will tell you to close the terminal, open a new one, and run `build.bat` again** — this is a real Windows limitation (a terminal can't see a just-installed program until it's restarted), not a bug, and skipping this step is the single most common cause of a `cargo` / `program not found` error on the next run. The whole thing takes a few minutes the first time. If something fails, see [Troubleshooting](#troubleshooting).
+
+Prefer to install Rust/Node yourself, or don't have `winget`? The manual equivalent is:
+```bash
+# in a NEW terminal after installing https://rustup.rs/ and https://nodejs.org/ (LTS)
 cd offline-ai-chat/app
 npm install
 npm run tauri build
 ```
-This takes a few minutes the first time (it's compiling the Rust backend). When it finishes without errors, the built executable is at `app/src-tauri/target/release/app.exe`. If something fails here, see [Troubleshooting](#troubleshooting) before continuing.
+Either way, the built executable ends up at `app/src-tauri/target/release/app.exe`.
 
 **Step 3 — Move the built app into place.** Copy `app.exe` out of that `target/` folder up to the repo root (`offline-ai-chat/`), next to `models/` and `setup.bat`. Rename it to `OfflineAI.exe` if you'd like a friendlier name. This is what makes the final result a single self-contained folder you can carry on a USB drive.
 
@@ -151,6 +155,7 @@ offline-ai-chat/
 
 ## Troubleshooting
 
+- **`failed to run 'cargo metadata' ... program not found` during build** — Rust/Cargo isn't on your terminal's PATH. If you just installed it (manually or via `build.bat`), **close the terminal completely and open a brand-new one** before retrying; Windows won't apply a PATH change to a terminal that was already open. Verify with `cargo --version` in the new terminal before re-running the build.
 - **"No .gguf model found"** — make sure the model file is directly inside `models/`, not a subfolder, and that it has a `.gguf` extension. Run with `--list-models` to see what the app actually finds.
 - **Port 8585 (or later) already in use** — the app automatically tries the next port for each additional model; if a single model still fails to load, check what else is bound to `127.0.0.1:8585`.
 - **"Database looked damaged" warning** — this happens if the drive was unplugged mid-write in a previous session. The app automatically moves the damaged file aside (`data/offlineai.*.corrupt-*.db`) and starts fresh; your old data isn't deleted, just renamed.
