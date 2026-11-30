@@ -100,6 +100,8 @@ This branch builds a normal installed Windows app instead of the portable USB-dr
 
 Why data lives in `%LOCALAPPDATA%` instead of next to the `.exe`: an installed app's own folder is either `Program Files` (needs admin to write) or gets wiped on uninstall/reinstall — neither is a safe place for your chat history. `%LOCALAPPDATA%\OfflineAI` survives an uninstall, so reinstalling the app doesn't lose your conversations (though uninstalling doesn't delete that folder either — remove it yourself if you want a clean wipe).
 
+**Updating an existing install:** build the newer version (`build.bat` again) and just run its `.msi`/`-setup.exe` — no need to uninstall first. Verified directly: installing a newer version over an older one replaces the app files in place (one registry entry, updated to the new version number — not a duplicate), and leaves `%LOCALAPPDATA%\OfflineAI` (your chat history, models, engine) completely untouched. There's no in-app "check for updates" yet, so you won't be notified when a new version exists — that's on the [Roadmap](#roadmap).
+
 This branch hasn't been merged to `main` yet; `main` stays the portable-only build until this has had more real-world testing.
 
 ## Choosing a model
@@ -208,7 +210,8 @@ The app is built on Tauri, which is cross-platform in principle, but this repo c
 
 ## Roadmap
 
-- [ ] Packaged, one-command release build (today you build from source with Rust + Node)
+- [x] Packaged, one-command release build -- `build.bat` + the installer produced on this branch
+- [ ] In-app "check for updates" (no notification today that a newer version exists; updating works, but you have to know to look)
 - [ ] macOS / Linux build targets
 - [ ] `.pptx` and other document formats for offline search
 - [ ] GPU-accelerated engine option (CUDA/Vulkan builds are already published upstream by llama.cpp)
