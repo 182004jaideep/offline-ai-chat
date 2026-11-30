@@ -45,7 +45,9 @@ Short answer: **yes, you can use this, including commercially**, for most of the
 
 ## Quick start
 
-No prior Rust/Node/AI experience assumed — follow these in order.
+**Just want to try the interface, not build it yourself?** Download `OfflineAI.exe` from this repo's [Releases page](https://github.com/182004jaideep/offline-ai-chat/releases), put it in its own empty folder, and double-click it. The app itself will show a banner offering to download the engine with one click (no script to find or run), and another banner once you need a model — see [Choosing a model](#choosing-a-model). That's the whole setup; skip straight to Step 5 below once you have a model.
+
+No prior Rust/Node/AI experience assumed — follow these in order if you'd rather build it yourself (e.g. to verify the source, or to get the very latest unreleased changes).
 
 **Prerequisites:** Windows 10 or 11. That's genuinely it to get started — `build.bat` below installs the rest (Rust + Node, needed only to *build* the app, never to run it afterward) for you if they're missing. WebView2 (the native window renderer) is already built into Windows 10/11, so nothing extra is needed to *run* the built app.
 
@@ -71,9 +73,9 @@ The built executable ends up at `app/src-tauri/target/release/app.exe`.
 
 **Step 3 — Move the built app into place.** Copy `app.exe` out of that `target/` folder up to the repo root (`offline-ai-chat/`), next to `models/` and `setup.bat`. Rename it to `OfflineAI.exe` if you'd like a friendlier name. This is what makes the final result a single self-contained folder you can carry on a USB drive.
 
-**Step 4 — Run `setup.bat`** (double-click it, from the repo root). It fetches the llama.cpp engine binaries (MIT-licensed, from the [official releases page](https://github.com/ggml-org/llama.cpp/releases)) into an `engine/` folder, then tells you it couldn't find a model yet and points you at Step 5.
+**Step 4 — Get the engine.** Either run `setup.bat` (double-click it, from the repo root) — it fetches the llama.cpp engine binaries (MIT-licensed, from the [official releases page](https://github.com/ggml-org/llama.cpp/releases)) into an `engine/` folder — **or** just launch `OfflineAI.exe` and click the **"Download engine"** banner that appears when it's missing, which does the same thing from inside the app. Either way works; the banner needs one less step.
 
-**Step 5 — Download a model and drop it into `models/`.** Go to [Choosing a model](#choosing-a-model), match the RAM number you noted in Step 1 to a row in the table, follow that model's Hugging Face link, and download the `Q4_K_M` `.gguf` file (not the `.safetensors` or other formats). Put it directly inside the `models/` folder — not a subfolder.
+**Step 5 — Download a model and drop it into `models/`.** Go to [Choosing a model](#choosing-a-model), match the RAM number you noted in Step 1 to a row in the table, follow that model's Hugging Face link, and download the `Q4_K_M` `.gguf` file (not the `.safetensors` or other formats). Put it directly inside the `models/` folder — not a subfolder. (Once the app is running, its Models tab has an **"Import model"** button that opens a native file picker to do this for you, and an **"Open models folder"** button if you'd rather drag it in by hand.)
 
 **Step 6 — Run the app.** Double-click `OfflineAI.exe`. A window opens; wait a few seconds for "Engine ready" in the top-right status. From a terminal instead, you can pass `--list-models` to see what it found, or `--model <name>` to pick a specific one.
 
