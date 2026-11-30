@@ -7,6 +7,8 @@ Build it once, then carry it (and your models) on a pendrive. It's a real deskto
 ![platform](https://img.shields.io/badge/platform-Windows-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![status](https://img.shields.io/badge/status-early--stage-orange)
 
 > **You're on the `windows-installer` branch.** This is a normal installed Windows app (MSI/NSIS installer, data in `%LOCALAPPDATA%\OfflineAI`) for people who just want it on their laptop like any other program — not the portable, carry-on-a-USB-drive build `main` describes below. See [Installed Windows version](#installed-windows-version) for what's different. Everything else in this README (features, models, privacy modes) applies the same way to both.
+>
+> **Just want to run it, not build it? → [Download the installer](https://github.com/182004jaideep/offline-ai-chat/releases/tag/windows-installer-v0.1.0)** (`.msi` or `.exe`, no git/Rust/Node needed).
 
 ### Contents
 
